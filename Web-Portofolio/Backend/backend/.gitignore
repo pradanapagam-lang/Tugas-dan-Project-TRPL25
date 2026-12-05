@@ -1,0 +1,12 @@
+node_modules/
+.env
+db/*.db
+db/*.db-shm
+db/*.db-wal
+uploads/profile/*
+uploads/projects/*
+uploads/certificates/*
+!uploads/profile/.gitkeep
+!uploads/projects/.gitkeep
+!uploads/certificates/.gitkeep
+*.log
