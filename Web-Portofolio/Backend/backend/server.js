@@ -2,12 +2,13 @@
 require('dotenv').config();
 
 const express  = require('express');
-const session  = require('express-session');
+const cookieSession = require('cookie-session');
 const helmet   = require('helmet');
 const cors     = require('cors');
 const path     = require('path');
 const crypto   = require('crypto');
 const fs       = require('fs');
+const db       = require('./db/database');
 
 const app = express();
 const isProduction = process.env.NODE_ENV === 'production';
@@ -25,7 +26,7 @@ app.use(helmet({
       scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.tailwindcss.com", "https://fonts.googleapis.com"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://fonts.gstatic.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
-      imgSrc: ["'self'", "data:", "blob:"],
+      imgSrc: ["'self'", "data:", "blob:", "https://*.public.blob.vercel-storage.com"],
       frameSrc: ["'self'"],
       objectSrc: ["'self'"],
     },
@@ -40,18 +41,18 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 if (isProduction) app.set('trust proxy', 1);
-app.use(session({
-  secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
-  resave: false,
-  saveUninitialized: false,
-  rolling: true,
-  cookie: {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: 'lax',
-    maxAge: 2 * 60 * 60 * 1000, // 2 jam
-  },
+const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+app.use(cookieSession({
+  name: 'portfolio.session',
+  keys: [sessionSecret],
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: 'lax',
+  maxAge: 2 * 60 * 60 * 1000, // 2 jam
 }));
+app.use((req, res, next) => {
+  db.initialize().then(() => next(), next);
+});
 app.use(require('./middleware/csrf'));
 
 // ============================================================
@@ -77,7 +78,9 @@ app.use((req, res, next) => {
   }
   next();
 });
-app.use('/uploads', express.static(uploadsDir), (req, res) => res.sendStatus(404));
+if (!isProduction) {
+  app.use('/uploads', express.static(uploadsDir), (req, res) => res.sendStatus(404));
+}
 app.use('/Asset', express.static(path.join(frontendDir, 'Asset')), (req, res) => res.sendStatus(404));
 if (!isProduction || fs.existsSync(path.join(frontendDir, 'index.html'))) {
   app.use(express.static(frontendDir, { index: 'index.html' }));

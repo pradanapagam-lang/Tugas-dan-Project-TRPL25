@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Admin Login — Portfolio Rifki Hakim</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>body{font-family:'Plus Jakarta Sans',sans-serif;background:#090D16;color:#F9FAFB;}input:focus{outline:2px solid #10B981;outline-offset:2px;}</style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-sm">
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center gap-2 mb-4">
+        <span class="font-semibold text-lg">Rifki Hakim</span>
+        <span class="font-mono text-xs text-gray-500 bg-gray-900 border border-gray-700 rounded px-1.5 py-0.5">/admin</span>
+      </div>
+      <p class="text-sm text-gray-500">Masuk ke panel manajemen portofolio</p>
+    </div>
+
+    <div id="errorAlert" class="hidden mb-4 bg-red-900/30 border border-red-700 text-red-400 text-sm px-4 py-3 rounded-lg font-mono">
+      Username atau password salah.
+    </div>
+
+    <form id="loginForm" class="space-y-4 bg-gray-900 border border-gray-800 rounded-xl p-6">
+      <div>
+        <label class="block text-xs text-gray-400 font-mono mb-2" for="username">USERNAME</label>
+        <input type="text" name="username" id="username" required autofocus autocomplete="username" minlength="3" maxlength="32"
+          class="w-full bg-gray-950 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 transition-colors"
+          placeholder="admin"/>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-400 font-mono mb-2" for="password">PASSWORD (MINIMAL 10 KARAKTER)</label>
+        <input type="password" name="password" id="password" required minlength="10" autocomplete="current-password"
+          class="w-full bg-gray-950 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 transition-colors"
+          placeholder="Minimal 10 karakter"/>
+      </div>
+      <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-black font-semibold text-sm py-2.5 rounded-lg transition-colors">
+        Masuk ke Dashboard
+      </button>
+    </form>
+
+    <p class="text-center text-xs text-gray-600 mt-6 font-mono">
+      © 2026 Rifki Hakim Pradana
+    </p>
+  </div>
+
+  <script>
+    // Show error from URL param
+    if (new URLSearchParams(location.search).get('error')) {
+      document.getElementById('errorAlert').classList.remove('hidden');
+    }
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button');
+      btn.textContent = 'Memverifikasi...';
+      btn.disabled = true;
+      try {
+        const tokenResponse = await fetch('/admin/csrf');
+        const { token } = await tokenResponse.json();
+        const response = await fetch('/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+          body: JSON.stringify({
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Username atau password salah.');
+        location.href = result.redirect;
+      } catch (error) {
+        const alert = document.getElementById('errorAlert');
+        alert.textContent = error.message || 'Tidak dapat terhubung ke server.';
+        alert.classList.remove('hidden');
+        btn.textContent = 'Masuk ke Dashboard';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

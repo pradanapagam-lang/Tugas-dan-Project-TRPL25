@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Dashboard Admin — Portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>body{font-family:'Plus Jakarta Sans',sans-serif;background:#090D16;color:#F9FAFB;} .card{background:#111827;border:1px solid #1F2937;border-radius:.75rem;} .nav-item{display:flex;align-items:center;gap:.625rem;padding:.625rem 1rem;border-radius:.5rem;color:#9CA3AF;font-size:.875rem;transition:all 150ms;} .nav-item:hover{background:#1F2937;color:#F9FAFB;}</style>
+</head>
+<body class="min-h-screen flex">
+  <!-- Sidebar -->
+  <aside class="w-56 flex-shrink-0 border-r border-gray-800 p-4 flex flex-col min-h-screen sticky top-0 h-screen">
+    <div class="mb-6 px-2">
+      <div class="font-semibold text-sm">Rifki Hakim</div>
+      <div class="font-mono text-xs text-gray-500">/admin dashboard</div>
+    </div>
+    <nav class="flex-1 space-y-1">
+      <a href="/admin/dashboard" class="nav-item bg-gray-800 text-white">📊 Dashboard</a>
+      <a href="/admin/about"    class="nav-item">👤 Tentang Saya</a>
+      <a href="/admin/skills"   class="nav-item">🧩 Keahlian</a>
+      <a href="/admin/projects" class="nav-item">💼 Proyek</a>
+      <a href="/admin/certificates" class="nav-item">🏆 Sertifikat</a>
+      <a href="/admin/experiences"  class="nav-item">📅 Pengalaman</a>
+    </nav>
+    <div class="border-t border-gray-800 pt-4 mt-4 space-y-2">
+      <a href="/" target="_blank" class="nav-item text-xs text-sky-400 hover:text-sky-300">🔗 Lihat Portofolio</a>
+      <button id="logout" class="nav-item w-full text-left text-red-400 hover:text-red-300 hover:bg-red-900/20">🚪 Logout</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 p-6 overflow-auto">
+    <h1 class="text-xl font-semibold mb-1">Dashboard</h1>
+    <p class="text-sm text-gray-500 mb-6">Ringkasan statistik portofolio.</p>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div class="card p-4 text-center">
+        <div class="text-2xl font-bold text-emerald-400" id="statViews">—</div>
+        <div class="font-mono text-xs text-gray-500 mt-1">Total Kunjungan</div>
+      </div>
+      <div class="card p-4 text-center">
+        <div class="text-2xl font-bold text-sky-400" id="statDownloads">—</div>
+        <div class="font-mono text-xs text-gray-500 mt-1">Unduhan CV</div>
+      </div>
+      <div class="card p-4 text-center">
+        <div class="text-2xl font-bold text-violet-400" id="statProjects">—</div>
+        <div class="font-mono text-xs text-gray-500 mt-1">Proyek</div>
+      </div>
+      <div class="card p-4 text-center">
+        <div class="text-2xl font-bold text-amber-400" id="statCerts">—</div>
+        <div class="font-mono text-xs text-gray-500 mt-1">Sertifikat</div>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="card p-4">
+        <h2 class="font-semibold text-sm mb-3">Kunjungan 7 Hari Terakhir</h2>
+        <div id="viewsChart" class="font-mono text-xs text-gray-500 space-y-1"></div>
+      </div>
+      <div class="card p-4">
+        <h2 class="font-semibold text-sm mb-3">Aksi Cepat</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <a href="/admin/about"    class="bg-gray-800 hover:bg-gray-700 rounded-lg p-3 text-xs text-center transition-colors">Edit Tentang</a>
+          <a href="/admin/skills"   class="bg-gray-800 hover:bg-gray-700 rounded-lg p-3 text-xs text-center transition-colors">Kelola Keahlian</a>
+          <a href="/admin/projects" class="bg-gray-800 hover:bg-gray-700 rounded-lg p-3 text-xs text-center transition-colors">Edit Proyek</a>
+          <a href="/admin/certificates" class="bg-gray-800 hover:bg-gray-700 rounded-lg p-3 text-xs text-center transition-colors">Edit Sertifikat</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    async function load() {
+      const { token } = await fetch('/admin/csrf').then(r=>r.json());
+      document.getElementById('logout').addEventListener('click', async () => {
+        const response = await fetch('/admin/logout', { method:'POST', headers:{'X-CSRF-Token':token} });
+        if (response.ok) location.href='/admin/login';
+      });
+      const [stats, content] = await Promise.all([
+        fetch('/api/stats/summary').then(r=>r.json()).catch(()=>null),
+        fetch('/api/content').then(r=>r.json()).catch(()=>null),
+      ]);
+      if (stats) {
+        document.getElementById('statViews').textContent = stats.totalViews ?? '—';
+        document.getElementById('statDownloads').textContent = stats.totalDownloads ?? '—';
+        const chart = document.getElementById('viewsChart');
+        chart.innerHTML = (stats.recentViews||[]).map(v =>
+          `<div class="flex items-center gap-2"><span class="w-24 text-right text-gray-600">${v.date}</span><div class="h-2 bg-emerald-700 rounded" style="width:${Math.min(v.count/10*100,100)}px"></div><span class="text-emerald-400">${v.count}</span></div>`
+        ).join('') || '<span>Belum ada data.</span>';
+      }
+      if (content) {
+        document.getElementById('statProjects').textContent = content.projects?.length ?? '—';
+        document.getElementById('statCerts').textContent = content.certificates?.length ?? '—';
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

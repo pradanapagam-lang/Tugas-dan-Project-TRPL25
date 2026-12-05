@@ -24,6 +24,11 @@ function escapeHtml(value) {
   })[character]);
 }
 
+function mediaUrl(value) {
+  if (!value) return '';
+  return /^https?:\/\//i.test(value) ? value : `/${value.replace(/^\/+/, '')}`;
+}
+
 function notify(message, failed) {
   notice.textContent = message;
   notice.className = `mb-4 rounded-lg border px-4 py-3 text-sm ${failed
@@ -100,7 +105,7 @@ async function loadAbout() {
   <section class="card p-5">
     <h2 class="font-semibold mb-3">Foto profil</h2>
     <div class="flex flex-wrap items-center gap-4">
-      <img id="profilePreview" src="${escapeHtml(currentAbout.photo_path ? `/${currentAbout.photo_path}` : '/Asset/gambar_1.jpg')}" alt="Pratinjau foto profil" class="w-24 h-24 rounded-lg object-cover border border-gray-700">
+      <img id="profilePreview" src="${escapeHtml(mediaUrl(currentAbout.photo_path) || '/Asset/gambar_1.jpg')}" alt="Pratinjau foto profil" class="w-24 h-24 rounded-lg object-cover border border-gray-700">
       <form id="photoForm" class="flex flex-wrap items-end gap-3">
         <label class="text-xs text-gray-400">JPG, PNG, atau WebP (maks. 2 MB)
           <input class="field mt-1" name="photo" type="file" accept=".jpg,.jpeg,.png,.webp" required>
@@ -126,7 +131,8 @@ async function loadAbout() {
     event.preventDefault();
     try {
       const data = await request('/admin/about/photo', { method: 'POST', body: new FormData(event.currentTarget) });
-      document.getElementById('profilePreview').src = `${data.photo_url}?t=${Date.now()}`;
+      const separator = data.photo_url.includes('?') ? '&' : '?';
+      document.getElementById('profilePreview').src = `${data.photo_url}${separator}t=${Date.now()}`;
       notify('Foto profil berhasil diperbarui.');
     } catch (error) { notify(error.message, true); }
   });
