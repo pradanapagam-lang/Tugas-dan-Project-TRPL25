@@ -31,9 +31,11 @@ Tanpa kredensial email, API kontak dengan sengaja mengembalikan `503` (tidak ber
 Frontend dan backend berada dalam satu repository GitHub, tetapi dideploy sebagai dua project Vercel dengan root directory berbeda:
 
 - Frontend: `Web-Portofolio/Frontend`
-- Backend Express: `Web-Portofolio/Backend/backend`
+- Backend Express: `Web-Portofolio/Backend/backend` (**pilih folder `backend` di dalam `Backend`, bukan folder `Backend` saja**).
 
 Backend lokal memakai SQLite, sedangkan backend produksi menggunakan Neon PostgreSQL dan Vercel Blob. Jangan mengunggah `.env`, database `db/*.db*`, `node_modules/`, atau file upload ke GitHub.
+
+Project backend memakai preset **Express** dan `vercel.json` yang membangun `server.js` sebagai Vercel Function. Jika deployment lama gagal sangat awal dengan `Cannot read properties of undefined (reading 'fsPath')`, periksa **Settings → Build and Deployment → Root Directory** dan ubah nilainya menjadi `Web-Portofolio/Backend/backend`, lalu redeploy commit terbaru. Jangan mengatur Root Directory ke `Web-Portofolio/Backend` karena folder tersebut tidak memiliki `package.json` ataupun `server.js` pada level root.
 
 Pada project backend, hubungkan Neon dan Vercel Blob dari Storage/Integrations. Pastikan environment tersedia untuk Production dan Preview:
 
@@ -44,7 +46,7 @@ Pada project backend, hubungkan Neon dan Vercel Blob dari Storage/Integrations. 
 - `ADMIN_USERNAME` dan `ADMIN_PASSWORD` produksi yang baru; password minimal 10 karakter
 - `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_TO` bila formulir kontak perlu mengirim email
 
-Build command backend: `npm ci`; start command: `npm start`. Vercel akan menjalankan Express sebagai Function. Upload admin disimpan ke Blob, database/session tidak bergantung pada filesystem Function.
+Biarkan Build Command dan Output Directory menggunakan pengaturan otomatis/default Vercel; jangan isi Build Command dengan `vercel build`. Vercel menginstal dependency dari `package-lock.json`, lalu `vercel.json` membangun Express sebagai Function. Upload admin disimpan ke Blob, database/session tidak bergantung pada filesystem Function.
 
 Setelah project backend dibuat, tambahkan `vercel.json` di root frontend. Rewrites `/api/*`, `/admin`, dan `/admin/*` diarahkan ke domain project backend agar sesi CMS tetap melalui domain frontend yang sama. Gunakan URL backend production yang muncul di dashboard Vercel.
 
