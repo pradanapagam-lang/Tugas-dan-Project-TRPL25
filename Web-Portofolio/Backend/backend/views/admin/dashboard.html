@@ -84,9 +84,10 @@
         document.getElementById('statViews').textContent = stats.totalViews ?? '—';
         document.getElementById('statDownloads').textContent = stats.totalDownloads ?? '—';
         const chart = document.getElementById('viewsChart');
-        chart.innerHTML = (stats.recentViews||[]).map(v =>
-          `<div class="flex items-center gap-2"><span class="w-24 text-right text-gray-600">${v.date}</span><div class="h-2 bg-emerald-700 rounded" style="width:${Math.min(v.count/10*100,100)}px"></div><span class="text-emerald-400">${v.count}</span></div>`
-        ).join('') || '<span>Belum ada data.</span>';
+        chart.innerHTML = (stats.recentViews||[]).map(v => {
+          const dateLabel = String(v.date || '').slice(0, 10);
+          return `<div class="flex items-center gap-2"><span class="w-24 text-right text-gray-600">${dateLabel}</span><div class="h-2 bg-emerald-700 rounded" style="width:${Math.min(v.count/10*100,100)}px"></div><span class="text-emerald-400">${v.count}</span></div>`;
+        }).join('') || '<span>Belum ada data.</span>';
       }
       if (content) {
         document.getElementById('statProjects').textContent = content.projects?.length ?? '—';

@@ -74,7 +74,9 @@ app.use((req, res, next) => {
     return res.sendStatus(400);
   }
   if (decodedPath === '/asset/cv.pdf') {
-    return res.redirect(302, '/api/download/cv?inline=1');
+    if (!isProduction) {
+      return res.redirect(302, '/api/download/cv?inline=1');
+    }
   }
   next();
 });
@@ -146,11 +148,13 @@ app.use((err, req, res, next) => {
 // START
 // ============================================================
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`\n🚀 Portfolio Backend berjalan di http://localhost:${PORT}`);
-  console.log(`   Frontend : http://localhost:${PORT}`);
-  console.log(`   Admin    : http://localhost:${PORT}/admin`);
-  console.log(`   API Docs : http://localhost:${PORT}/api/content\n`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`\n🚀 Portfolio Backend berjalan di http://localhost:${PORT}`);
+    console.log(`   Frontend : http://localhost:${PORT}`);
+    console.log(`   Admin    : http://localhost:${PORT}/admin`);
+    console.log(`   API Docs : http://localhost:${PORT}/api/content\n`);
+  });
+}
 
 module.exports = app;

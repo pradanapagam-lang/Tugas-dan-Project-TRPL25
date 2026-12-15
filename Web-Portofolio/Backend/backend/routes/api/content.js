@@ -13,8 +13,9 @@ const CACHE_TTL = 60 * 1000;
 
 router.get('/', asyncHandler(async (req, res) => {
   const now = Date.now();
+  const useMemoryCache = process.env.VERCEL !== '1';
   res.set('Cache-Control', 'no-store');
-  if (cache && (now - cacheTime) < CACHE_TTL) {
+  if (useMemoryCache && cache && (now - cacheTime) < CACHE_TTL) {
     return res.json(cache);
   }
 
